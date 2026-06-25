@@ -81,11 +81,17 @@
       z-index: -1;
       content: "";
       background-image:
-        linear-gradient(rgba(37, 99, 235, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37, 99, 235, 0.025) 1px, transparent 1px);
-      background-size: 72px 72px;
+        linear-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+      background-size: 56px 56px;
       mask-image: radial-gradient(ellipse 74% 58% at 50% 28%, #000 18%, transparent 72%);
       -webkit-mask-image: radial-gradient(ellipse 74% 58% at 50% 28%, #000 18%, transparent 72%);
+    }
+
+    body[data-theme="dark"]::before {
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.085) 1px, transparent 1px);
     }
 
     body::after {
