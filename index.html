@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Quanter API 中转平台，支持 Claude Code、Codex、Cursor 等客户端，提供统一入口、稳定转发和清晰监控。" />
+  <meta name="keywords" content="Claude Code, Codex, Cursor, API 中转, AI 服务" />
+  <title>稳定可靠的AI服务</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      color-scheme: light;
+      --blue: #2563eb;
+      --blue-dark: #1e40af;
+      --blue-light: #dbeafe;
+      --sky: #0ea5e9;
+      --ink: #0f1f35;
+      --muted: #64748b;
+      --line: #e7eef8;
+      --paper: #ffffff;
+      --wash: #f5f9ff;
+      --success: #10b981;
+      --shadow: 0 24px 80px rgba(37, 99, 235, 0.12);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --blue: #60a5fa;
+      --blue-dark: #93c5fd;
+      --blue-light: #1e3a8a;
+      --sky: #38bdf8;
+      --ink: #e5edf8;
+      --muted: #94a3b8;
+      --line: #1f2f46;
+      --paper: #0f172a;
+      --wash: #08111f;
+      --success: #34d399;
+      --shadow: 0 24px 80px rgba(2, 8, 23, 0.42);
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(37, 99, 235, 0.16), transparent 34%),
+        radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.1), transparent 26%),
+        linear-gradient(180deg, #ffffff 0%, var(--wash) 100%);
+    }
+
+    body[data-lang="en"],
+    body[data-lang="fr"],
+    body[data-lang="ru"],
+    body[data-lang="vi"] {
+      font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body[data-lang="ja"] {
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", "Segoe UI", sans-serif;
+    }
+
+    body[data-lang="zh-TW"] {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+    }
+
+    body[data-theme="dark"] {
+      background:
+        radial-gradient(circle at 50% -10%, rgba(96, 165, 250, 0.18), transparent 34%),
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.12), transparent 26%),
+        linear-gradient(180deg, #08111f 0%, #0f172a 100%);
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background-image:
+        linear-gradient(rgba(37, 99, 235, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 99, 235, 0.025) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 74% 58% at 50% 28%, #000 18%, transparent 72%);
+      -webkit-mask-image: radial-gradient(ellipse 74% 58% at 50% 28%, #000 18%, transparent 72%);
+    }
+
+    body::after {
+      position: fixed;
+      top: -3px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: -1;
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(37, 99, 235, 0.02) 18%,
+        rgba(37, 99, 235, 0.08) 38%,
+        rgba(37, 99, 235, 0.2) 50%,
+        rgba(14, 165, 233, 0.08) 62%,
+        rgba(14, 165, 233, 0.02) 82%,
+        transparent 100%
+      );
+      opacity: 0.6;
+      animation: scan-line 16s linear infinite;
+    }
+
+    body[data-theme="dark"]::after {
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(56, 189, 248, 0.02) 18%,
+        rgba(56, 189, 248, 0.08) 38%,
+        rgba(56, 189, 248, 0.22) 50%,
+        rgba(96, 165, 250, 0.08) 62%,
+        rgba(96, 165, 250, 0.02) 82%,
+        transparent 100%
+      );
+      opacity: 0.48;
+    }
+
+    @keyframes scan-line {
+      0% {
+        transform: translateY(0);
+      }
+      100% {
+        transform: translateY(calc(100vh + 3px));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::after {
+        animation: none;
+      }
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 40vh;
+      padding: 180px 0 28px;
+      text-align: center;
+    }
+
+    body[data-theme="dark"] .btn-secondary,
+    body[data-theme="dark"] .code-sample,
+    body[data-theme="dark"] .feature {
+      border-color: rgba(96, 165, 250, 0.26);
+      background: rgba(15, 23, 42, 0.76);
+    }
+
+    h1 {
+      max-width: 880px;
+      margin: 0 auto;
+      font-size: clamp(44px, 7vw, 78px);
+      font-weight: 850;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .gradient {
+      display: block;
+      color: transparent;
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 24px auto 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.85;
+    }
+
+    .subtitle strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 34px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 146px;
+      min-height: 52px;
+      padding: 0 26px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      width: 18px;
+      height: 18px;
+      margin-right: 8px;
+      flex: 0 0 auto;
+    }
+
+    .btn-icon svg {
+      width: 100%;
+      height: 100%;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+      box-shadow: 0 16px 36px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-secondary {
+      color: var(--blue-dark);
+      border: 1px solid #bfdbfe;
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .stats {
+      padding: 28px 0 56px;
+    }
+
+    .stats-grid {
+      --stats-gap: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--stats-gap);
+      padding: 14px;
+      border: 1px solid rgba(216, 230, 246, 0.72);
+      border-radius: 24px;
+      box-shadow: 0 18px 54px rgba(37, 99, 235, 0.08);
+      backdrop-filter: blur(16px);
+    }
+
+    .stat {
+      position: relative;
+      padding: 20px 18px;
+      text-align: center;
+      border-radius: 18px;
+    }
+
+    .stat + .stat::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--stats-gap) / -2);
+      top: 18px;
+      bottom: 18px;
+      width: 1px;
+      background: rgba(216, 230, 246, 0.9);
+    }
+
+    .stat strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--blue);
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .code-sample {
+      margin-top: 16px;
+      overflow: hidden;
+      text-align: left;
+      border-radius: 22px;
+      background: #ffffff;
+      box-shadow: 0 18px 54px rgba(37, 99, 235, 0.1);
+    }
+
+    .code-sample header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 18px;
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+    }
+
+    body[data-theme="dark"] .code-sample header {
+      background: linear-gradient(180deg, #111c2f 0%, #0f172a 100%);
+    }
+
+    .browser-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .browser-dots {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 6px;
+    }
+
+    .browser-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .browser-dots span:nth-child(1) { background: #ef4444; }
+    .browser-dots span:nth-child(2) { background: #f59e0b; }
+    .browser-dots span:nth-child(3) { background: #22c55e; }
+
+    .address-bar {
+      min-width: 0;
+      padding: 7px 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      border-radius: 999px;
+      background: #eef6ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body[data-theme="dark"] .address-bar {
+      background: rgba(30, 58, 138, 0.36);
+    }
+
+    .browser-actions {
+      display: flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 10px;
+    }
+
+    .ok-status {
+      padding: 6px 10px;
+      color: #047857;
+      font-size: 12px;
+      font-weight: 800;
+      border-radius: 999px;
+      background: #d1fae5;
+    }
+
+    body[data-theme="dark"] .ok-status {
+      color: #a7f3d0;
+      background: rgba(6, 95, 70, 0.42);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 64px;
+      min-height: 32px;
+      padding: 0 14px;
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #eef6ff 100%);
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.12);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    body[data-theme="dark"] .copy-btn {
+      color: var(--blue-dark);
+      border-color: rgba(96, 165, 250, 0.28);
+      background: rgba(15, 23, 42, 0.84);
+    }
+
+    .copy-btn:hover {
+      color: #ffffff;
+      border-color: rgba(37, 99, 235, 0.84);
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .copy-btn:active {
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.14);
+      transform: translateY(0);
+    }
+
+    .copy-btn:focus-visible {
+      outline: 3px solid rgba(14, 165, 233, 0.24);
+      outline-offset: 2px;
+    }
+
+    .code-sample pre {
+      overflow-x: auto;
+      padding: 18px;
+      color: #334155;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      white-space: pre;
+    }
+
+    body[data-theme="dark"] .code-sample pre {
+      color: #cbd5e1;
+    }
+
+    .section {
+      padding: 16px 0 64px;
+    }
+
+    .section-title {
+      max-width: 680px;
+      margin: 0 auto 26px;
+      text-align: center;
+    }
+
+    .section-title h2 {
+      margin-bottom: 10px;
+      font-size: 34px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .section-title p {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .feature {
+      position: relative;
+      padding: 24px;
+      border: 1px solid rgba(191, 219, 254, 0.7);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+      box-shadow: 0 16px 44px rgba(37, 99, 235, 0.08);
+    }
+
+    body[data-theme="dark"] .stats-grid {
+      border-color: rgba(96, 165, 250, 0.22);
+      background: rgba(15, 23, 42, 0.48);
+    }
+
+    body[data-theme="dark"] .stat + .stat::before {
+      background: rgba(96, 165, 250, 0.18);
+    }
+
+    .feature-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 28px;
+      margin-bottom: 18px;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 900;
+      border-radius: 999px;
+      background: #eef6ff;
+    }
+
+    .feature h3 {
+      margin-bottom: 10px;
+      color: var(--blue-dark);
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .feature p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    footer {
+      padding: 28px 0 40px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      .hero {
+        min-height: auto;
+        padding-top: 52px;
+      }
+
+      .stats-grid,
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stat + .stat::before {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        width: min(100% - 28px, 1120px);
+      }
+
+      .hero {
+        padding-top: 40px;
+      }
+
+      h1 {
+        font-size: 40px;
+      }
+
+      .subtitle {
+        font-size: 16px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .code-sample header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .browser-actions {
+        justify-content: space-between;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1><span data-i18n="heroLine1">让 AI 服务稳定抵达</span><span class="gradient" data-i18n="heroLine2">每一次调用</span></h1>
+        <p class="subtitle"><span data-i18n="heroSubtitlePrefix">汇聚 OpenAI、Claude、Gemini 等主流模型能力，提供</span><strong data-i18n="heroSubtitleStrong">统一入口、稳定转发、清晰监控</strong><span data-i18n="heroSubtitleSuffix">，让业务系统更快接入 AI 能力。</span></p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://ai.cobitux.com/console">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 12h11"></path>
+                <path d="M12 6l6 6-6 6"></path>
+              </svg>
+            </span>
+            <span data-i18n="heroPrimary">进入服务</span>
+          </a>
+          <a class="btn btn-secondary" href="https://docs.cobitux.com" target="_blank" rel="noreferrer">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M14 5h5v5"></path>
+                <path d="M10 14 19 5"></path>
+                <path d="M19 14v5H5V5h5"></path>
+              </svg>
+            </span>
+            <span data-i18n="heroSecondary">查看文档</span>
+          </a>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat">
+            <strong data-i18n="stat1Value">50+</strong>
+            <span data-i18n="stat1Label">支持模型</span>
+          </div>
+          <div class="stat">
+            <strong data-i18n="stat2Value">99.9%</strong>
+            <span data-i18n="stat2Label">服务可用性</span>
+          </div>
+          <div class="stat">
+            <strong data-i18n="stat3Value">&lt;100ms</strong>
+            <span data-i18n="stat3Label">平均转发延迟</span>
+          </div>
+          <div class="stat">
+            <strong data-i18n="stat4Value">按量</strong>
+            <span data-i18n="stat4Label">透明计费</span>
+          </div>
+        </div>
+
+        <div class="code-sample" aria-label="示例代码">
+          <header>
+            <div class="browser-left">
+              <div class="browser-dots" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="address-bar" data-i18n="codeAddress">POST /v1/chat/completions</div>
+            </div>
+            <div class="browser-actions">
+              <span class="ok-status" data-i18n="codeStatus">200 OK</span>
+              <button class="copy-btn" type="button" data-i18n="copyButton">复制</button>
+            </div>
+          </header>
+          <pre><code>curl https://api.example.com/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gpt-5.5","messages":[{"role":"user","content":"Hello"}]}'</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <h2 data-i18n="sectionTitle">快速接入</h2>
+          <p data-i18n="sectionSubtitle">沿用兼容接口和标准请求格式，按步骤完成配置后即可开始调用主流模型。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature-step">01</span>
+            <h3 data-i18n="feature1Title">联系我们</h3>
+            <p data-i18n="feature1Text">获取专属账号，定制您的 API 接入方案。</p>
+          </article>
+          <article class="feature">
+            <span class="feature-step">02</span>
+            <h3 data-i18n="feature2Title">配置访问密钥</h3>
+            <p data-i18n="feature2Text">配置 API Key，安全接入服务。</p>
+          </article>
+          <article class="feature">
+            <span class="feature-step">03</span>
+            <h3 data-i18n="feature3Title">替换地址调用</h3>
+            <p data-i18n="feature3Text">替换接口地址，即可发起调用。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer data-i18n="footer">稳定可靠的AI服务 · 统一入口，稳定调用</footer>
+
+  <script>
+    const translations = {
+      "zh-CN": {
+        title: "稳定可靠的AI服务",
+        description: "Quanter API 中转平台，支持 Claude Code、Codex、Cursor 等客户端，提供统一入口、稳定转发和清晰监控。",
+        keywords: "Claude Code, Codex, Cursor, API 中转, AI 服务",
+        heroLine1: "让 AI 服务稳定抵达",
+        heroLine2: "每一次调用",
+        heroSubtitlePrefix: "汇聚 OpenAI、Claude、Gemini 等主流模型能力，提供",
+        heroSubtitleStrong: "统一入口、稳定转发、清晰监控",
+        heroSubtitleSuffix: "，让业务系统更快接入 AI 能力。",
+        heroPrimary: "进入服务",
+        heroSecondary: "查看文档",
+        stat1Value: "50+",
+        stat1Label: "支持模型",
+        stat2Value: "99.9%",
+        stat2Label: "服务可用性",
+        stat3Value: "<100ms",
+        stat3Label: "平均转发延迟",
+        stat4Value: "按量",
+        stat4Label: "透明计费",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "复制",
+        copiedText: "已复制",
+        copyFailedText: "复制失败",
+        codeSampleLabel: "示例代码",
+        sectionTitle: "快速接入",
+        sectionSubtitle: "沿用兼容接口和标准请求格式，按步骤完成配置后即可开始调用主流模型。",
+        feature1Title: "联系我们",
+        feature1Text: "获取专属账号，定制您的 API 接入方案。",
+        feature2Title: "配置访问密钥",
+        feature2Text: "配置 API Key，安全接入服务。",
+        feature3Title: "替换地址调用",
+        feature3Text: "替换接口地址，即可发起调用。",
+        footer: "稳定可靠的AI服务 · 统一入口，稳定调用"
+      },
+      "zh-TW": {
+        title: "穩定可靠的 AI 服務",
+        description: "Quanter API 中轉平台，支援 Claude Code、Codex、Cursor 等用戶端，提供統一入口、穩定轉發與清晰監控。",
+        keywords: "Claude Code, Codex, Cursor, API 中轉, AI 服務",
+        heroLine1: "讓 AI 服務穩定抵達",
+        heroLine2: "每一次呼叫",
+        heroSubtitlePrefix: "匯聚 OpenAI、Claude、Gemini 等主流模型能力，提供",
+        heroSubtitleStrong: "統一入口、穩定轉發、清晰監控",
+        heroSubtitleSuffix: "，讓業務系統更快接入 AI 能力。",
+        heroPrimary: "進入服務",
+        heroSecondary: "查看文件",
+        stat1Value: "50+",
+        stat1Label: "支援模型",
+        stat2Value: "99.9%",
+        stat2Label: "服務可用性",
+        stat3Value: "<100ms",
+        stat3Label: "平均轉發延遲",
+        stat4Value: "按量",
+        stat4Label: "透明計費",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "複製",
+        copiedText: "已複製",
+        copyFailedText: "複製失敗",
+        codeSampleLabel: "範例程式碼",
+        sectionTitle: "快速接入",
+        sectionSubtitle: "沿用相容介面與標準請求格式，按步驟完成設定後即可開始呼叫主流模型。",
+        feature1Title: "聯絡我們",
+        feature1Text: "取得專屬帳號，量身打造您的 API 接入方案。",
+        feature2Title: "設定存取金鑰",
+        feature2Text: "設定 API Key，安全接入服務。",
+        feature3Title: "替換位址呼叫",
+        feature3Text: "替換介面位址，即可發起呼叫。",
+        footer: "穩定可靠的 AI 服務 · 統一入口，穩定呼叫"
+      },
+      en: {
+        title: "Reliable AI Service",
+        description: "Quanter API relay platform with a unified entry point, stable routing, and clear observability for Claude Code, Codex, Cursor, and more.",
+        keywords: "Claude Code, Codex, Cursor, AI relay, API gateway, AI service",
+        heroLine1: "Reliable AI delivery",
+        heroLine2: "for every request",
+        heroSubtitlePrefix: "Bring together OpenAI, Claude, Gemini, and other leading models with",
+        heroSubtitleStrong: "one entry point, stable routing, and clear observability",
+        heroSubtitleSuffix: ", so your systems can adopt AI faster.",
+        heroPrimary: "Open console",
+        heroSecondary: "View docs",
+        stat1Value: "50+",
+        stat1Label: "Supported models",
+        stat2Value: "99.9%",
+        stat2Label: "Service uptime",
+        stat3Value: "<100ms",
+        stat3Label: "Avg relay latency",
+        stat4Value: "Usage",
+        stat4Label: "Usage-based billing",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "Copy",
+        copiedText: "Copied",
+        copyFailedText: "Copy failed",
+        codeSampleLabel: "Example code",
+        sectionTitle: "Quick start",
+        sectionSubtitle: "Use the same compatible endpoint and request format, then follow the setup steps to start calling mainstream models.",
+        feature1Title: "Contact us",
+        feature1Text: "Get a dedicated account and a tailored API onboarding plan.",
+        feature2Title: "Set your API key",
+        feature2Text: "Configure your API key to connect securely.",
+        feature3Title: "Swap the endpoint",
+        feature3Text: "Replace the endpoint URL and start making requests.",
+        footer: "Reliable AI service · unified access, stable requests"
+      },
+      fr: {
+        title: "Service IA fiable",
+        description: "Plateforme relais Quanter API avec un point d'entrée unifié, un routage stable et une observabilité claire pour Claude Code, Codex, Cursor et plus encore.",
+        keywords: "Claude Code, Codex, Cursor, relais IA, passerelle API, service IA",
+        heroLine1: "Une IA fiable",
+        heroLine2: "à chaque requête",
+        heroSubtitlePrefix: "Réunissez OpenAI, Claude, Gemini et d'autres modèles de premier plan avec",
+        heroSubtitleStrong: "un point d'entrée unique, un routage stable et une observabilité claire",
+        heroSubtitleSuffix: ", afin d'adopter l'IA plus vite dans vos systèmes.",
+        heroPrimary: "Ouvrir la console",
+        heroSecondary: "Voir la documentation",
+        stat1Value: "50+",
+        stat1Label: "Modèles pris en charge",
+        stat2Value: "99,9 %",
+        stat2Label: "Disponibilité du service",
+        stat3Value: "<100 ms",
+        stat3Label: "Latence moyenne",
+        stat4Value: "Usage",
+        stat4Label: "Facturation à l'usage",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "Copier",
+        copiedText: "Copié",
+        copyFailedText: "Échec de la copie",
+        codeSampleLabel: "Exemple de code",
+        sectionTitle: "Démarrage rapide",
+        sectionSubtitle: "Utilisez le même point de terminaison compatible et le même format de requête, puis suivez les étapes de configuration pour commencer à appeler les modèles principaux.",
+        feature1Title: "Contactez-nous",
+        feature1Text: "Obtenez un compte dédié et un plan d'intégration API adapté.",
+        feature2Title: "Définir votre clé API",
+        feature2Text: "Configurez votre clé API pour une connexion sécurisée.",
+        feature3Title: "Changer le point de terminaison",
+        feature3Text: "Remplacez l'URL du point de terminaison et commencez à envoyer des requêtes.",
+        footer: "Service IA fiable · accès unifié, requêtes stables"
+      },
+      ja: {
+        title: "安定して信頼できる AI サービス",
+        description: "Quanter API リレープラットフォームは、Claude Code、Codex、Cursor などに対して統一された入口、安定した転送、明確な可観測性を提供します。",
+        keywords: "Claude Code, Codex, Cursor, AI リレー, API ゲートウェイ, AI サービス",
+        heroLine1: "AI サービスを",
+        heroLine2: "安定して届ける",
+        heroSubtitlePrefix: "OpenAI、Claude、Gemini など主要モデルをまとめて、",
+        heroSubtitleStrong: "統一された入口、安定した転送、明確な可観測性",
+        heroSubtitleSuffix: "を提供し、AI 導入をより迅速に進められます。",
+        heroPrimary: "コンソールへ",
+        heroSecondary: "ドキュメントを見る",
+        stat1Value: "50+",
+        stat1Label: "対応モデル",
+        stat2Value: "99.9%",
+        stat2Label: "サービス稼働率",
+        stat3Value: "<100ms",
+        stat3Label: "平均転送遅延",
+        stat4Value: "従量",
+        stat4Label: "従量課金",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "コピー",
+        copiedText: "コピーしました",
+        copyFailedText: "コピーに失敗しました",
+        codeSampleLabel: "コード例",
+        sectionTitle: "クイックスタート",
+        sectionSubtitle: "互換性のあるエンドポイントと標準リクエスト形式をそのまま使い、手順に沿って設定すれば主要モデルの呼び出しを開始できます。",
+        feature1Title: "お問い合わせ",
+        feature1Text: "専用アカウントを取得し、最適な API 導入プランを作成します。",
+        feature2Title: "API キーを設定",
+        feature2Text: "API キーを設定して、安全に接続します。",
+        feature3Title: "エンドポイントを差し替え",
+        feature3Text: "エンドポイント URL を差し替えるだけで呼び出しを開始できます。",
+        footer: "安定して信頼できる AI サービス · 統一入口、安定した呼び出し"
+      },
+      ru: {
+        title: "Надёжный AI-сервис",
+        description: "Платформа Quanter API с единым входом, стабильной маршрутизацией и прозрачной наблюдаемостью для Claude Code, Codex, Cursor и других клиентов.",
+        keywords: "Claude Code, Codex, Cursor, AI relay, API gateway, AI service",
+        heroLine1: "Надёжная доставка AI",
+        heroLine2: "для каждого запроса",
+        heroSubtitlePrefix: "Объедините OpenAI, Claude, Gemini и другие ведущие модели с помощью",
+        heroSubtitleStrong: "единой точки входа, стабильной маршрутизации и прозрачной наблюдаемости",
+        heroSubtitleSuffix: ", чтобы быстрее внедрять AI в ваши системы.",
+        heroPrimary: "Открыть консоль",
+        heroSecondary: "Посмотреть документацию",
+        stat1Value: "50+",
+        stat1Label: "Поддерживаемых моделей",
+        stat2Value: "99,9%",
+        stat2Label: "Доступность сервиса",
+        stat3Value: "<100 мс",
+        stat3Label: "Средняя задержка",
+        stat4Value: "По факту",
+        stat4Label: "Оплата по использованию",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "Копировать",
+        copiedText: "Скопировано",
+        copyFailedText: "Не удалось скопировать",
+        codeSampleLabel: "Пример кода",
+        sectionTitle: "Быстрый старт",
+        sectionSubtitle: "Используйте совместимый endpoint и стандартный формат запроса, затем выполните шаги настройки, чтобы начать обращаться к популярным моделям.",
+        feature1Title: "Свяжитесь с нами",
+        feature1Text: "Получите отдельный аккаунт и индивидуальный план подключения API.",
+        feature2Title: "Настройте API-ключ",
+        feature2Text: "Настройте API-ключ для безопасного подключения.",
+        feature3Title: "Замените endpoint",
+        feature3Text: "Просто замените URL endpoint и начните отправлять запросы.",
+        footer: "Надёжный AI-сервис · единый вход, стабильные запросы"
+      },
+      vi: {
+        title: "Dịch vụ AI ổn định và đáng tin cậy",
+        description: "Nền tảng Quanter API với một điểm vào thống nhất, định tuyến ổn định và khả năng quan sát rõ ràng cho Claude Code, Codex, Cursor và nhiều công cụ khác.",
+        keywords: "Claude Code, Codex, Cursor, AI relay, API gateway, dịch vụ AI",
+        heroLine1: "AI được truyền tải",
+        heroLine2: "ổn định ở mọi yêu cầu",
+        heroSubtitlePrefix: "Kết hợp OpenAI, Claude, Gemini và các mô hình hàng đầu khác với",
+        heroSubtitleStrong: "một điểm vào duy nhất, định tuyến ổn định và khả năng quan sát rõ ràng",
+        heroSubtitleSuffix: ", để hệ thống của bạn triển khai AI nhanh hơn.",
+        heroPrimary: "Mở bảng điều khiển",
+        heroSecondary: "Xem tài liệu",
+        stat1Value: "50+",
+        stat1Label: "Mô hình hỗ trợ",
+        stat2Value: "99,9%",
+        stat2Label: "Thời gian hoạt động",
+        stat3Value: "<100ms",
+        stat3Label: "Độ trễ trung bình",
+        stat4Value: "Theo dùng",
+        stat4Label: "Thanh toán theo mức sử dụng",
+        codeAddress: "POST /v1/chat/completions",
+        codeStatus: "200 OK",
+        copyButton: "Sao chép",
+        copiedText: "Đã sao chép",
+        copyFailedText: "Sao chép thất bại",
+        codeSampleLabel: "Ví dụ mã",
+        sectionTitle: "Bắt đầu nhanh",
+        sectionSubtitle: "Dùng cùng endpoint tương thích và định dạng yêu cầu tiêu chuẩn, rồi làm theo các bước cấu hình để bắt đầu gọi các mô hình phổ biến.",
+        feature1Title: "Liên hệ với chúng tôi",
+        feature1Text: "Nhận tài khoản riêng và kế hoạch tích hợp API phù hợp.",
+        feature2Title: "Thiết lập API key",
+        feature2Text: "Cấu hình API key để kết nối an toàn.",
+        feature3Title: "Thay endpoint",
+        feature3Text: "Chỉ cần thay URL endpoint là có thể bắt đầu gửi yêu cầu.",
+        footer: "Dịch vụ AI ổn định và đáng tin cậy · một điểm vào, yêu cầu ổn định"
+      }
+    };
+
+    const copyButtons = document.querySelectorAll(".copy-btn");
+    const metaDescription = document.querySelector('meta[name="description"]');
+    const metaKeywords = document.querySelector('meta[name="keywords"]');
+    const codeSample = document.querySelector(".code-sample");
+    let currentLang = "zh-CN";
+    let currentTheme = "light";
+    let copyResetTimer = null;
+
+    function getLocaleCandidate(value) {
+      if (!value) {
+        return null;
+      }
+
+      const normalized = String(value).toLowerCase();
+      if (normalized === "en" || normalized.startsWith("en-")) {
+        return "en";
+      }
+
+      if (normalized === "fr" || normalized.startsWith("fr-")) {
+        return "fr";
+      }
+
+      if (normalized === "ja" || normalized.startsWith("ja-")) {
+        return "ja";
+      }
+
+      if (normalized === "ru" || normalized.startsWith("ru-")) {
+        return "ru";
+      }
+
+      if (normalized === "vi" || normalized.startsWith("vi-")) {
+        return "vi";
+      }
+
+      if (normalized === "zh-cn" || normalized === "zh-hans" || normalized.startsWith("zh-hans-")) {
+        return "zh-CN";
+      }
+
+      if (normalized === "zh-tw" || normalized === "zh-hant" || normalized.startsWith("zh-hant-")) {
+        return "zh-TW";
+      }
+
+      if (normalized === "zh" || normalized.startsWith("zh-")) {
+        return "zh-CN";
+      }
+
+      return null;
+    }
+
+    function getThemeCandidate(value) {
+      if (!value) {
+        return null;
+      }
+
+      const normalized = String(value).toLowerCase();
+      if (normalized === "dark") {
+        return "dark";
+      }
+
+      if (normalized === "light") {
+        return "light";
+      }
+
+      if (normalized === "auto" || normalized === "system") {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+
+      return null;
+    }
+
+    function readStoredLang() {
+      try {
+        return getLocaleCandidate(window.localStorage.getItem("site-lang"));
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function writeStoredLang(value) {
+      try {
+        window.localStorage.setItem("site-lang", value);
+      } catch (error) {
+        // Ignore storage failures in restricted contexts.
+      }
+    }
+
+    function syncUrlLang(value) {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("lang", value);
+        window.history.replaceState({}, "", nextUrl);
+      } catch (error) {
+        // Ignore URL sync failures on restricted or file:// contexts.
+      }
+    }
+
+    function getInitialLang() {
+      const queryLang = getLocaleCandidate(new URLSearchParams(window.location.search).get("lang"));
+      if (queryLang) {
+        return queryLang;
+      }
+
+      const storedLang = readStoredLang();
+      if (storedLang) {
+        return storedLang;
+      }
+
+      return getLocaleCandidate(window.navigator.language) || "zh-CN";
+    }
+
+    function applyTheme(themeMode) {
+      const theme = getThemeCandidate(themeMode) || "light";
+      currentTheme = theme;
+      document.documentElement.dataset.theme = theme;
+      document.body.dataset.theme = theme;
+    }
+
+    function applyLanguage(lang) {
+      const locale = translations[lang] ? lang : "zh-CN";
+      const copy = translations[locale];
+
+      currentLang = locale;
+      document.documentElement.lang = locale;
+      document.body.dataset.lang = locale;
+      document.body.setAttribute("lang", locale);
+      document.title = copy.title;
+      if (metaDescription) {
+        metaDescription.setAttribute("content", copy.description);
+      }
+      if (metaKeywords) {
+        metaKeywords.setAttribute("content", copy.keywords);
+      }
+      if (codeSample) {
+        codeSample.setAttribute("aria-label", copy.codeSampleLabel);
+      }
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.getAttribute("data-i18n");
+        if (key && Object.prototype.hasOwnProperty.call(copy, key)) {
+          element.textContent = copy[key];
+        }
+      });
+
+      writeStoredLang(locale);
+      syncUrlLang(locale);
+    }
+
+    function handleParentMessage(event) {
+      const data = event.data;
+      if (!data || typeof data !== "object") {
+        return;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(data, "lang")) {
+        applyLanguage(getLocaleCandidate(data.lang) || data.lang);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(data, "themeMode")) {
+        applyTheme(data.themeMode);
+      }
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.top = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      const copied = document.execCommand("copy");
+      textarea.remove();
+
+      if (!copied) {
+        throw new Error("Copy failed");
+      }
+    }
+
+    window.addEventListener("message", handleParentMessage);
+    applyTheme(getThemeCandidate(new URLSearchParams(window.location.search).get("themeMode")) || "light");
+    applyLanguage(getInitialLang());
+
+    copyButtons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        const codeSampleNode = button.closest(".code-sample");
+        const code = codeSampleNode && codeSampleNode.querySelector("code");
+
+        if (!code) {
+          return;
+        }
+
+        try {
+          await copyText(code.textContent);
+          button.textContent = translations[currentLang].copiedText;
+        } catch (error) {
+          button.textContent = translations[currentLang].copyFailedText;
+        }
+
+        if (copyResetTimer) {
+          window.clearTimeout(copyResetTimer);
+        }
+
+        copyResetTimer = window.setTimeout(() => {
+          button.textContent = translations[currentLang].copyButton;
+        }, 1600);
+      });
+    });
+  </script>
+</body>
+</html>
